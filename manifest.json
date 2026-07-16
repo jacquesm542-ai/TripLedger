@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "Trip Ledger",
+  "short_name": "Trip Ledger",
+  "description": "Split trip costs with friends — track who paid, who owes, and settle up. Fully offline, no ads, no accounts, no subscriptions.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0ece0",
+  "theme_color": "#24322e",
+  "categories": ["finance", "utilities", "travel"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
