@@ -237,6 +237,23 @@
   }
   #printReport{ display:none; }
 
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(36,50,46,0.55);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:1000;
+  }
+  .modal-card{
+    background:var(--paper); border-radius:12px; padding:22px;
+    max-width:480px; width:100%; max-height:85vh; overflow-y:auto;
+    position:relative; box-shadow:0 20px 50px -12px rgba(0,0,0,0.4);
+  }
+  .modal-close{
+    position:absolute; top:14px; right:14px;
+    background:none; border:none; font-size:22px; line-height:1;
+    color:var(--ink-soft); cursor:pointer; padding:4px;
+  }
+  .modal-close:hover{ color:var(--owe); }
+
   @media print {
     body > *:not(#printReport){ display:none !important; }
     #printReport{ display:block !important; }
@@ -279,12 +296,48 @@
     </div>
     <div class="header-bottom">
       <button class="reset-btn" id="removeLogoBtn" style="display:none;">Remove photo</button>
+      <button class="reset-btn" id="aboutBtn">About</button>
       <button class="reset-btn" id="exportBtn">Export data</button>
       <button class="reset-btn" id="importBtn">Import data</button>
       <input type="file" id="importInput" accept=".tlx,.json,application/json" style="display:none;">
       <button class="reset-btn" id="resetBtn">Clear trip</button>
     </div>
   </header>
+
+  <div id="aboutOverlay" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <button class="modal-close" id="aboutCloseBtn">×</button>
+      <h2 style="font-family:'Special Elite', monospace; font-size:20px; margin:0 0 4px;">Trip Ledger</h2>
+      <div class="tag" style="margin-bottom:14px;">Split trip costs with friends. Fully offline. No ads, no accounts.</div>
+
+      <p style="font-size:14px; line-height:1.5;">
+        No ads. No account sign-up. No subscription. No nagging to upgrade. Just a calculator that works.
+      </p>
+
+      <div class="breakdown-title" style="margin-top:14px;">What it does</div>
+      <ul style="font-size:14px; line-height:1.6; padding-left:18px; margin:6px 0;">
+        <li>Add everyone on the trip and log expenses as they happen</li>
+        <li>Split equally, by custom fixed amounts, or by percentage</li>
+        <li>Handle costs owed to someone outside the group (a landlord, a lodge) without adding them as a friend</li>
+        <li>Add VAT on top of any single expense</li>
+        <li>See live balances with a tap-to-expand breakdown for each person</li>
+        <li>Get an automatic "who pays whom" list — the fewest possible payments to settle up</li>
+        <li>Record real cash payments between friends and watch balances update instantly</li>
+        <li>Export a PDF summary to share over WhatsApp or email</li>
+        <li>Back up and restore your trip data any time</li>
+      </ul>
+
+      <div class="breakdown-title" style="margin-top:14px;">Privacy</div>
+      <p style="font-size:14px; line-height:1.5;">
+        This app collects nothing. Every trip, name, and expense stays on your device unless you choose to export or share it yourself.
+        <a href="privacy-policy.html" target="_blank" rel="noopener" style="color:var(--owed);">Read the full privacy policy</a>.
+      </p>
+
+      <div class="tag" style="margin-top:16px; text-align:center;">
+        <a href="https://paypal.me/Jacques54462" target="_blank" rel="noopener" style="color:var(--ink-soft); text-decoration:underline;">☕ Support this app</a>
+      </div>
+    </div>
+  </div>
 
   <div class="card">
     <div class="section-title">Friends on this trip</div>
@@ -301,7 +354,7 @@
     <div class="form-grid">
       <div class="full">
         <label>What was it for</label>
-        <input type="text" id="expDesc" placeholder="e.g. Petrol, braai groceries, campsite fees">
+        <input type="text" id="expDesc" placeholder="e.g. Petrol, gas, groceries, campsite fees">
       </div>
     </div>
 
@@ -1136,6 +1189,16 @@
     }
     markSettled(from, to, amt);
     $('manualAmount').value = '';
+  });
+
+  $('aboutBtn').addEventListener('click', () => {
+    $('aboutOverlay').style.display = 'flex';
+  });
+  $('aboutCloseBtn').addEventListener('click', () => {
+    $('aboutOverlay').style.display = 'none';
+  });
+  $('aboutOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'aboutOverlay'){ $('aboutOverlay').style.display = 'none'; }
   });
 
   $('shareSummaryBtn').addEventListener('click', () => {
