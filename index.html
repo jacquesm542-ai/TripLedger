@@ -317,6 +317,23 @@
   .jump-nav button.active{background:var(--ink); border-color:var(--ink); color:var(--paper);}
   .jump-nav button[hidden]{display:none;}
   .card{scroll-margin-top:64px;}
+  .name-hint{
+    margin-top:6px; padding:7px 10px; border-radius:6px;
+    background:rgba(184,134,46,0.12); border:1px dashed var(--gold);
+    color:var(--ink); font-size:13px; line-height:1.35;
+  }
+  .name-hint[hidden]{display:none;}
+  .app-version{font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-soft); letter-spacing:0.5px;}
+  .howto-steps{list-style:none; counter-reset:step; padding:0; margin:8px 0 0;}
+  .howto-steps li{counter-increment:step; position:relative; padding:0 0 12px 34px; font-size:14px; line-height:1.45;}
+  .howto-steps li::before{
+    content:counter(step); position:absolute; left:0; top:0;
+    width:24px; height:24px; border-radius:50%;
+    background:var(--ink); color:var(--paper);
+    font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center;
+  }
+  .howto-steps b{display:block;}
+  @media print { .name-hint{display:none !important;} }
   @media print { .jump-nav, .update-banner{display:none !important;} }
   @media print {
     body > *:not(#printReport){ display:none !important; }
@@ -346,7 +363,7 @@
 <body>
 <div class="wrap">
 
-  <header>
+  <header id="secHome">
     <div class="trip-bar">
       <select id="tripSelect" aria-label="Choose a trip"></select>
       <button class="reset-btn" id="newTripBtn">＋ New trip</button>
@@ -360,12 +377,14 @@
 
     <div class="header-top">
       <label class="tag" for="tripName">Trip name</label>
-      <input class="trip-name" id="tripName" value="Trip Ledger" spellcheck="false">
+      <input class="trip-name" id="tripName" value="Trip Ledger" placeholder="Type your trip name" spellcheck="false">
+      <div class="name-hint" id="nameHint" hidden>✏️ Tap the name above and type your own trip name — e.g. <i>Kruger Dec 2026</i>. It shows on your trip list and on the PDF summary.</div>
       <div class="tag" id="loadStatus">loading…</div>
     </div>
     <div class="header-bottom">
       <button class="reset-btn" id="removeLogoBtn" style="display:none;">Remove photo</button>
       <button class="reset-btn" id="aboutBtn">About</button>
+      <button class="reset-btn" id="howToBtn">How to</button>
       <button class="reset-btn" id="exportBtn">Export data</button>
       <button class="reset-btn" id="importBtn">Import data</button>
       <input type="file" id="importInput" accept=".tlx,.json,application/json" style="display:none;">
@@ -374,6 +393,7 @@
   </header>
 
   <nav class="jump-nav" id="jumpNav" aria-label="Jump to section">
+    <button type="button" data-target="secHome">Home</button>
     <button type="button" data-target="secFriends">Friends</button>
     <button type="button" data-target="secAdd">Add expense</button>
     <button type="button" data-target="secExpenses">Expenses</button>
@@ -393,6 +413,7 @@
     <div class="modal-card">
       <button class="modal-close" id="aboutCloseBtn">×</button>
       <h2 style="font-family:'Special Elite', monospace; font-size:20px; margin:0 0 4px;">Trip Ledger</h2>
+      <div class="app-version" style="margin-bottom:6px;">Version <span class="appVersion"></span></div>
       <div class="tag" style="margin-bottom:14px;">Split trip costs with friends. Fully offline. No ads, no accounts.</div>
 
       <p style="font-size:14px; line-height:1.5;">
@@ -422,6 +443,29 @@
       <div class="tag" style="margin-top:16px; text-align:center;">
         <a href="https://paypal.me/Jacques54462" target="_blank" rel="noopener" style="color:var(--ink-soft); text-decoration:underline;">☕ Support this app</a>
       </div>
+    </div>
+  </div>
+
+  <div id="howToOverlay" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <button class="modal-close" id="howToCloseBtn">×</button>
+      <h2 style="font-family:'Special Elite', monospace; font-size:20px; margin:0 0 4px;">How to use Trip Ledger</h2>
+      <div class="tag" style="margin-bottom:10px;">Use the pills at the top to jump to each section.</div>
+      <ol class="howto-steps">
+        <li><b>Name your trip</b>Tap "Trip Ledger" at the top and type your own name. Add a photo if you like.</li>
+        <li><b>Add your friends</b>In <i>Friends</i>, type each name and tap Add.</li>
+        <li><b>Log an expense</b>In <i>Add expense</i>: what it was for, the amount and who paid.</li>
+        <li><b>Choose the split</b>Equal, custom amounts or percentage, and tick who shares it. Tap <i>Add expense</i>.</li>
+        <li><b>Owed to an outsider?</b>Tick "Owed to someone outside the group" for a lodge or landlord. Tick "Add VAT" to add VAT on top.</li>
+        <li><b>Check the list</b><i>Expenses</i> shows everything. Tap × to delete a mistake and add it again.</li>
+        <li><b>See balances</b><i>Balances</i> shows who is up or down. Tap a name for the breakdown.</li>
+        <li><b>Settle up</b><i>Who pays whom</i> gives the fewest payments to square everything.</li>
+        <li><b>Record payments</b>When money changes hands, log it in <i>Record payment</i>.</li>
+        <li><b>Share</b>Tap <i>Share Summary (PDF)</i>, choose "Save as PDF" and send it on WhatsApp or email.</li>
+        <li><b>More trips</b>Tap <i>＋ New trip</i>. Switch trips with the list at the very top.</li>
+        <li><b>Back up</b><i>Export data</i> saves a backup file. <i>Import data</i> restores it, also on a new phone.</li>
+      </ol>
+      <div class="tag" style="margin-top:4px;">Works without internet. Your data stays on this phone only — export a backup before you uninstall or change phones.</div>
     </div>
   </div>
 
@@ -535,12 +579,17 @@
     <div style="margin-top:6px;">
       <a href="https://paypal.me/Jacques54462" target="_blank" rel="noopener" style="color:var(--ink-soft); text-decoration:underline;">☕ Support this app</a>
     </div>
+    <div class="app-version" style="margin-top:6px;">Trip Ledger <span class="appVersion"></span></div>
   </footer>
 </div>
 
 <div id="printReport"></div>
 
 <script>
+// App version: keep the same as VERSION in service-worker.js
+const APP_VERSION = 'v4';
+document.querySelectorAll('.appVersion').forEach((el) => { el.textContent = APP_VERSION; });
+
 (function(){
   // Storage: an index of trips plus one key per trip.
   // The old single-trip key is never deleted, so it stays as a safety copy.
@@ -646,9 +695,14 @@
     window.scrollTo({ top: 0 });
   }
 
+  const DEFAULT_NAMES = ['trip ledger', 'new trip', ''];
+  function isDefaultName(n){ return DEFAULT_NAMES.includes((n || '').trim().toLowerCase()); }
+  function updateNameHint(){ $('nameHint').hidden = !isDefaultName($('tripName').value); }
+
   function render(){
     renderTripSelect();
     $('tripName').value = state.tripName;
+    updateNameHint();
     renderLogo();
     renderMembers();
     renderPayerSelect();
@@ -1236,7 +1290,9 @@
   $('addMemberBtn').addEventListener('click', addMember);
   $('memberInput').addEventListener('keydown', e => { if(e.key === 'Enter') addMember(); });
 
-  $('tripName').addEventListener('input', e => { state.tripName = e.target.value; saveState(); });
+  $('tripName').addEventListener('input', e => { state.tripName = e.target.value; saveState(); updateNameHint(); renderTripSelect(); });
+  // a default name is selected on tap, so typing replaces it
+  $('tripName').addEventListener('focus', e => { if(isDefaultName(e.target.value)) e.target.select(); });
   $('logoBtn').addEventListener('click', () => $('logoInput').click());
 
   $('logoInput').addEventListener('change', (e) => {
@@ -1372,6 +1428,12 @@
     }
     markSettled(from, to, amt);
     $('manualAmount').value = '';
+  });
+
+  $('howToBtn').addEventListener('click', () => { $('howToOverlay').style.display = 'flex'; });
+  $('howToCloseBtn').addEventListener('click', () => { $('howToOverlay').style.display = 'none'; });
+  $('howToOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'howToOverlay'){ $('howToOverlay').style.display = 'none'; }
   });
 
   $('aboutBtn').addEventListener('click', () => {
@@ -1555,7 +1617,8 @@
     if (!visible(el)) return;
     setActive(b);
     lockUntil = Date.now() + 800; // let the smooth scroll finish before the scroll-spy takes over again
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (b.dataset.target === 'secHome') window.scrollTo({ top: 0, behavior: 'smooth' });
+    else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 
   function spy() {
@@ -1566,6 +1629,8 @@
       const el = sectionOf(b);
       if (visible(el) && el.getBoundingClientRect().top <= line) current = b;
     }
+    // at the very top the Home pill counts
+    if (window.scrollY < 40) current = buttons.find((b) => b.dataset.target === 'secHome') || current;
     // at the very bottom of the page the last section counts, even when it is too short to reach the line
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
       const shown = buttons.filter((b) => visible(sectionOf(b)));
