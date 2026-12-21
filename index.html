@@ -13,9 +13,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
+  /* fonts are bundled with the app (fonts/ folder), so it looks right fully offline */
+  @font-face{font-family:'Special Elite';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/special-elite-latin-400-normal.woff2) format('woff2');}
+  @font-face{font-family:'Work Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/work-sans-latin-400-normal.woff2) format('woff2');}
+  @font-face{font-family:'Work Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/work-sans-latin-500-normal.woff2) format('woff2');}
+  @font-face{font-family:'Work Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/work-sans-latin-600-normal.woff2) format('woff2');}
+  @font-face{font-family:'Work Sans';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/work-sans-latin-700-normal.woff2) format('woff2');}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2');}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2');}
   :root{
     --paper: #f0ece0;
     --paper-2: #e7e1d0;
@@ -263,6 +269,55 @@
   }
   .modal-close:hover{ color:var(--owe); }
 
+
+  /* trip switcher */
+  .trip-bar{display:flex; align-items:center; gap:8px;}
+  .trip-bar select{
+    flex:1; min-width:0; font-family:'Work Sans', sans-serif; font-size:14px; font-weight:500;
+    padding:7px 8px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink);
+  }
+
+  /* "update available" banner */
+  .update-banner{
+    position:fixed; left:12px; right:12px; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); z-index:200;
+    max-width:616px; margin:0 auto;
+    display:flex; align-items:center; gap:10px;
+    background:var(--ink); color:var(--paper); border-radius:10px; padding:10px 12px;
+    box-shadow:0 8px 24px -8px rgba(0,0,0,0.45); font-size:14px;
+  }
+  .update-banner[hidden]{display:none;}
+  .update-banner span{flex:1;}
+  .update-banner button{
+    border:none; border-radius:6px; padding:7px 12px; cursor:pointer;
+    font-family:'Work Sans', sans-serif; font-weight:600; font-size:13px;
+  }
+  .update-banner #updateBtn{background:var(--gold); color:#fff;}
+  .update-banner #updateLaterBtn{background:transparent; color:var(--paper); opacity:0.75;}
+
+  /* jump menu: pills under the header that stay at the top while scrolling */
+  .jump-nav{
+    position:sticky; top:0; z-index:50;
+    margin:-8px -14px 18px; padding:8px 14px;
+    padding-top:calc(8px + env(safe-area-inset-top, 0px));
+    background:rgba(240,236,224,0.94);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  .jump-nav::-webkit-scrollbar{display:none;}
+  .jump-nav button{
+    flex:0 0 auto; white-space:nowrap;
+    background:var(--paper); color:var(--ink-soft);
+    border:1px solid var(--line); border-radius:999px;
+    font-family:'Work Sans', sans-serif; font-size:13px; font-weight:500;
+    padding:6px 12px; cursor:pointer;
+  }
+  .jump-nav button:hover{border-color:var(--gold); color:var(--ink);}
+  .jump-nav button.active{background:var(--ink); border-color:var(--ink); color:var(--paper);}
+  .jump-nav button[hidden]{display:none;}
+  .card{scroll-margin-top:64px;}
+  @media print { .jump-nav, .update-banner{display:none !important;} }
   @media print {
     body > *:not(#printReport){ display:none !important; }
     #printReport{ display:block !important; }
@@ -292,6 +347,11 @@
 <div class="wrap">
 
   <header>
+    <div class="trip-bar">
+      <select id="tripSelect" aria-label="Choose a trip"></select>
+      <button class="reset-btn" id="newTripBtn">＋ New trip</button>
+      <button class="reset-btn" id="deleteTripBtn">Delete trip</button>
+    </div>
     <button class="logo-banner" id="logoBtn" title="Add a trip photo">
       <img id="logoImg" style="display:none;" alt="Trip logo">
       <span id="logoPlaceholder">＋ Add a trip photo</span>
@@ -313,6 +373,22 @@
     </div>
   </header>
 
+  <nav class="jump-nav" id="jumpNav" aria-label="Jump to section">
+    <button type="button" data-target="secFriends">Friends</button>
+    <button type="button" data-target="secAdd">Add expense</button>
+    <button type="button" data-target="secExpenses">Expenses</button>
+    <button type="button" data-target="secBalances">Balances</button>
+    <button type="button" data-target="settleCard" hidden>Who pays whom</button>
+    <button type="button" data-target="secPayment">Record payment</button>
+    <button type="button" data-target="secShare">Share</button>
+  </nav>
+
+  <div class="update-banner" id="updateBanner" role="status" hidden>
+    <span>A new version of Trip Ledger is ready.</span>
+    <button type="button" id="updateLaterBtn">Later</button>
+    <button type="button" id="updateBtn">Update</button>
+  </div>
+
   <div id="aboutOverlay" class="modal-overlay" style="display:none;">
     <div class="modal-card">
       <button class="modal-close" id="aboutCloseBtn">×</button>
@@ -333,6 +409,7 @@
         <li>Get an automatic "who pays whom" list — the fewest possible payments to settle up</li>
         <li>Record real cash payments between friends and watch balances update instantly</li>
         <li>Export a PDF summary to share over WhatsApp or email</li>
+        <li>Keep several trips side by side and switch between them</li>
         <li>Back up and restore your trip data any time</li>
       </ul>
 
@@ -348,7 +425,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="secFriends">
     <div class="section-title">Friends on this trip</div>
 
     <div class="member-list" id="memberList"></div>
@@ -358,7 +435,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="secAdd">
     <div class="section-title">Add an expense</div>
     <div class="form-grid">
       <div class="full">
@@ -405,12 +482,12 @@
     <button class="primary" id="addExpenseBtn" style="width:100%;">Add expense</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="secExpenses">
     <div class="section-title">Expenses</div>
     <div id="expenseList"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="secBalances">
     <div class="section-title">Balances</div>
     <div id="balanceList"></div>
   </div>
@@ -426,7 +503,7 @@
     <div id="invoiceCheckList"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="secPayment">
     <div class="section-title">Record a payment</div>
     <div class="tag" style="margin-bottom:10px;">Log any payment that actually happened — even if it's not on the suggested list above (e.g. someone paying a friend cash instead of the person they're owed to).</div>
     <div class="form-grid">
@@ -447,14 +524,14 @@
     <button class="primary" id="manualPayBtn" style="width:100%;">Record payment</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="secShare">
     <div class="section-title">Share with the group</div>
     <div class="tag" style="margin-bottom:10px;">Builds a clean summary of every expense, balance, and who-pays-whom — then opens your phone's Print dialog so you can choose "Save as PDF" and send it over WhatsApp or email.</div>
     <button class="primary" id="shareSummaryBtn" style="width:100%;">📄 Share Summary (PDF)</button>
   </div>
 
   <footer>
-    Everything here lives only in this artifact — no accounts, no ads, no pro version.
+    Everything here lives only on this device — no accounts, no ads, no pro version.
     <div style="margin-top:6px;">
       <a href="https://paypal.me/Jacques54462" target="_blank" rel="noopener" style="color:var(--ink-soft); text-decoration:underline;">☕ Support this app</a>
     </div>
@@ -465,7 +542,14 @@
 
 <script>
 (function(){
-  const STORAGE_KEY = 'trip-ledger-data';
+  // Storage: an index of trips plus one key per trip.
+  // The old single-trip key is never deleted, so it stays as a safety copy.
+  const LEGACY_KEY = 'trip-ledger-data';
+  const INDEX_KEY = 'trip-ledger-trips';
+  const TRIP_PREFIX = 'trip-ledger-trip-';
+  const blankTrip = () => ({ tripName: 'Trip Ledger', logo: null, members: [], expenses: [], splitMode: 'equal' });
+  let tripIndex = { activeId: null, ids: [] };
+  const tripKey = (id) => TRIP_PREFIX + id;
   const CURRENCY = 'R';
   let state = {
     tripName: 'Trip Ledger',
@@ -482,13 +566,43 @@
   };
   const uid = () => Math.random().toString(36).slice(2, 10);
 
+  function saveIndex(){
+    try{ localStorage.setItem(INDEX_KEY, JSON.stringify(tripIndex)); }
+    catch(e){ console.error('Storage index save error:', e); }
+  }
+
+  function readTrip(id){
+    try{
+      const raw = localStorage.getItem(tripKey(id));
+      return raw ? Object.assign(blankTrip(), JSON.parse(raw)) : null;
+    }catch(e){ console.error('Trip read error:', e); return null; }
+  }
+
+  function addTrip(data){
+    let id = uid();
+    while(tripIndex.ids.includes(id)) id = uid();
+    localStorage.setItem(tripKey(id), JSON.stringify(Object.assign(blankTrip(), data)));
+    tripIndex.ids.push(id);
+    return id;
+  }
+
   async function loadState(){
     try{
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if(raw){
-        const parsed = JSON.parse(raw);
-        state = Object.assign(state, parsed);
+      const rawIndex = localStorage.getItem(INDEX_KEY);
+      if(rawIndex){
+        const parsed = JSON.parse(rawIndex);
+        tripIndex = { activeId: parsed.activeId || null, ids: Array.isArray(parsed.ids) ? parsed.ids : [] };
+        tripIndex.ids = tripIndex.ids.filter((id) => localStorage.getItem(tripKey(id)) !== null);
+      }else{
+        // First run of this version: move the old single trip into the list (old key kept as backup)
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        tripIndex = { activeId: null, ids: [] };
+        tripIndex.activeId = addTrip(legacy ? JSON.parse(legacy) : blankTrip());
       }
+      if(!tripIndex.ids.length) tripIndex.activeId = addTrip(blankTrip());
+      if(!tripIndex.ids.includes(tripIndex.activeId)) tripIndex.activeId = tripIndex.ids[0];
+      saveIndex();
+      state = readTrip(tripIndex.activeId) || blankTrip();
       $('loadStatus').textContent = 'saved on this device';
     }catch(e){
       $('loadStatus').textContent = 'new trip — nothing saved yet';
@@ -499,15 +613,41 @@
 
   async function saveState(){
     try{
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if(!tripIndex.activeId){ tripIndex.activeId = addTrip(state); saveIndex(); }
+      localStorage.setItem(tripKey(tripIndex.activeId), JSON.stringify(state));
       $('loadStatus').textContent = 'saved on this device';
     }catch(e){
       $('loadStatus').textContent = 'could not save — changes may not persist';
       console.error('Storage save error:', e);
     }
+    renderTripSelect();
+  }
+
+  function renderTripSelect(){
+    const sel = $('tripSelect');
+    if(!sel) return;
+    sel.innerHTML = '';
+    tripIndex.ids.forEach((id) => {
+      const t = id === tripIndex.activeId ? state : readTrip(id);
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = (t && t.tripName && t.tripName.trim()) || 'Untitled trip';
+      sel.appendChild(o);
+    });
+    sel.value = tripIndex.activeId;
+  }
+
+  function switchTrip(id){
+    if(!tripIndex.ids.includes(id)) return;
+    tripIndex.activeId = id;
+    saveIndex();
+    state = readTrip(id) || blankTrip();
+    render();
+    window.scrollTo({ top: 0 });
   }
 
   function render(){
+    renderTripSelect();
     $('tripName').value = state.tripName;
     renderLogo();
     renderMembers();
@@ -1176,9 +1316,43 @@
     clearTimeout(resetTimer);
     resetArmed = false;
     $('resetBtn').textContent = 'Clear trip';
-    state = { tripName: 'Trip Ledger', logo: null, members: [], expenses: [], splitMode: 'equal' };
+    state = blankTrip();
     saveState();
     render();
+  });
+
+  $('tripSelect').addEventListener('change', (e) => switchTrip(e.target.value));
+
+  $('newTripBtn').addEventListener('click', () => {
+    saveState();
+    const id = addTrip(Object.assign(blankTrip(), { tripName: 'New trip' }));
+    switchTrip(id);
+    const name = $('tripName');
+    name.focus();
+    name.select();
+  });
+
+  let deleteArmed = false;
+  let deleteTimer = null;
+  $('deleteTripBtn').addEventListener('click', () => {
+    if(!deleteArmed){
+      deleteArmed = true;
+      $('deleteTripBtn').textContent = 'Tap again to delete';
+      deleteTimer = setTimeout(() => {
+        deleteArmed = false;
+        $('deleteTripBtn').textContent = 'Delete trip';
+      }, 3000);
+      return;
+    }
+    clearTimeout(deleteTimer);
+    deleteArmed = false;
+    $('deleteTripBtn').textContent = 'Delete trip';
+    const gone = tripIndex.activeId;
+    const pos = tripIndex.ids.indexOf(gone);
+    try{ localStorage.removeItem(tripKey(gone)); }catch(e){ console.error(e); }
+    tripIndex.ids = tripIndex.ids.filter((id) => id !== gone);
+    if(!tripIndex.ids.length) addTrip(blankTrip());
+    switchTrip(tripIndex.ids[Math.max(0, Math.min(pos, tripIndex.ids.length - 1))]);
   });
 
   $('manualPayBtn').addEventListener('click', () => {
@@ -1336,9 +1510,10 @@
         if(!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.expenses)){
           throw new Error('Not a valid trip backup file');
         }
-        state = Object.assign({ tripName: 'Trip Ledger', logo: null, members: [], expenses: [], splitMode: 'equal' }, parsed);
+        // Imported backups become a new trip, so the current trip is never overwritten
         saveState();
-        render();
+        const id = addTrip(parsed);
+        switchTrip(id);
         showFormError('');
       }catch(err){
         console.error('Import error:', err);
@@ -1352,9 +1527,101 @@
   loadState();
 })();
 
+// ── Jump menu: tap a pill to scroll to its section; the pill of the section in view is highlighted ──
+(function () {
+  const nav = document.getElementById('jumpNav');
+  if (!nav) return;
+  const buttons = [...nav.querySelectorAll('button[data-target]')];
+  const sectionOf = (b) => document.getElementById(b.dataset.target);
+  const visible = (el) => el && el.style.display !== 'none' && el.offsetParent !== null;
+
+  // "Who pays whom" only exists once there is something to settle
+  const settle = document.getElementById('settleCard');
+  const settleBtn = buttons.find((b) => b.dataset.target === 'settleCard');
+  const syncSettle = () => { if (settleBtn) settleBtn.hidden = !visible(settle); };
+  if (settle) new MutationObserver(syncSettle).observe(settle, { attributes: true, attributeFilter: ['style'] });
+  syncSettle();
+
+  let lockUntil = 0;
+  function setActive(btn) {
+    buttons.forEach((b) => b.classList.toggle('active', b === btn));
+    if (btn) {
+      const left = btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2;
+      nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
+  }
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    const el = sectionOf(b);
+    if (!visible(el)) return;
+    setActive(b);
+    lockUntil = Date.now() + 800; // let the smooth scroll finish before the scroll-spy takes over again
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  function spy() {
+    if (Date.now() < lockUntil) return;
+    const line = nav.getBoundingClientRect().bottom + 24;
+    let current = null;
+    for (const b of buttons) {
+      const el = sectionOf(b);
+      if (visible(el) && el.getBoundingClientRect().top <= line) current = b;
+    }
+    // at the very bottom of the page the last section counts, even when it is too short to reach the line
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      const shown = buttons.filter((b) => visible(sectionOf(b)));
+      current = shown[shown.length - 1] || current;
+    }
+    if (!buttons.some((b) => b === current && b.classList.contains('active'))) setActive(current);
+  }
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; spy(); });
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+
+// ── Service worker: works offline, and shows "Update" when a new version has been downloaded ──
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch((err) => {
+    const banner = document.getElementById('updateBanner');
+    let waitingWorker = null;
+    let reloading = false;
+
+    function offer(worker) {
+      waitingWorker = worker;
+      banner.hidden = false;
+    }
+    document.getElementById('updateBtn').addEventListener('click', () => {
+      banner.hidden = true;
+      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    });
+    document.getElementById('updateLaterBtn').addEventListener('click', () => { banner.hidden = true; });
+
+    // the new version has taken over: reload once into it
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.register('service-worker.js').then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          // "installed" while a page is already controlled = an update is waiting
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) offer(nw);
+        });
+      });
+      // check for a new version whenever the app comes back to the screen
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch((err) => {
       console.error('Service worker registration failed:', err);
     });
   });
