@@ -324,6 +324,14 @@
   }
   .name-hint[hidden]{display:none;}
   .app-version{font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--ink-soft); letter-spacing:0.5px;}
+  .file-note{
+    margin-top:10px; padding:10px 12px; border-radius:8px;
+    background:var(--paper-2); border:1px solid var(--owed); font-size:13px; line-height:1.45;
+  }
+  .file-note[hidden]{display:none;}
+  .file-note b{word-break:break-all;}
+  .file-note-btns{display:flex; gap:8px; justify-content:flex-end; margin-top:8px; flex-wrap:wrap;}
+  .file-note-btns [hidden]{display:none;}
   .howto-steps{list-style:none; counter-reset:step; padding:0; margin:8px 0 0;}
   .howto-steps li{counter-increment:step; position:relative; padding:0 0 12px 34px; font-size:14px; line-height:1.45;}
   .howto-steps li::before{
@@ -385,10 +393,17 @@
       <button class="reset-btn" id="removeLogoBtn" style="display:none;">Remove photo</button>
       <button class="reset-btn" id="aboutBtn">About</button>
       <button class="reset-btn" id="howToBtn">How to</button>
-      <button class="reset-btn" id="exportBtn">Export data</button>
-      <button class="reset-btn" id="importBtn">Import data</button>
-      <input type="file" id="importInput" accept=".tlx,.json,application/json" style="display:none;">
+      <button class="reset-btn" id="exportBtn">Save trip file</button>
+      <button class="reset-btn" id="importBtn">Open trip file</button>
+      <input type="file" id="importInput" style="display:none;">
       <button class="reset-btn" id="resetBtn">Clear trip</button>
+    </div>
+    <div class="file-note" id="fileNote" hidden>
+      <div id="fileNoteText"></div>
+      <div class="file-note-btns">
+        <button type="button" class="reset-btn" id="fileShareBtn" hidden>Send / save elsewhere…</button>
+        <button type="button" class="reset-btn" id="fileNoteClose">OK</button>
+      </div>
     </div>
   </header>
 
@@ -431,7 +446,7 @@
         <li>Record real cash payments between friends and watch balances update instantly</li>
         <li>Export a PDF summary to share over WhatsApp or email</li>
         <li>Keep several trips side by side and switch between them</li>
-        <li>Back up and restore your trip data any time</li>
+        <li>Save each trip as a .trip file and open it again any time, also on another phone</li>
       </ul>
 
       <div class="breakdown-title" style="margin-top:14px;">Privacy</div>
@@ -463,9 +478,9 @@
         <li><b>Record payments</b>When money changes hands, log it in <i>Record payment</i>.</li>
         <li><b>Share</b>Tap <i>Share Summary (PDF)</i>, choose "Save as PDF" and send it on WhatsApp or email.</li>
         <li><b>More trips</b>Tap <i>＋ New trip</i>. Switch trips with the list at the very top.</li>
-        <li><b>Back up</b><i>Export data</i> saves a backup file. <i>Import data</i> restores it, also on a new phone.</li>
+        <li><b>Save your trip</b><i>Save trip file</i> puts a <i>.trip</i> file in your phone's <i>Downloads</i>, named <i>TripLedger_…</i>. <i>Open trip file</i> loads it again, also on another phone.</li>
       </ol>
-      <div class="tag" style="margin-top:4px;">Works without internet. Your data stays on this phone only — export a backup before you uninstall or change phones.</div>
+      <div class="tag" style="margin-top:4px;">Works without internet. Your data stays on this phone only — save a trip file before you uninstall or change phones.</div>
     </div>
   </div>
 
@@ -587,7 +602,7 @@
 
 <script>
 // App version: keep the same as VERSION in service-worker.js
-const APP_VERSION = 'v4';
+const APP_VERSION = 'v5';
 document.querySelectorAll('.appVersion').forEach((el) => { el.textContent = APP_VERSION; });
 
 (function(){
@@ -1541,22 +1556,44 @@ document.querySelectorAll('.appVersion').forEach((el) => { el.textContent = APP_
     `;
   }
 
+  // ── Trip files: saved as "TripLedger_<trip>_<date>.trip" in Downloads, so they sort together ──
+  let lastTripFile = null;
+  function showFileNote(html, file){
+    $('fileNoteText').innerHTML = html;
+    lastTripFile = file || null;
+    $('fileShareBtn').hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    $('fileNote').hidden = false;
+  }
+  $('fileNoteClose').addEventListener('click', () => { $('fileNote').hidden = true; });
+  $('fileShareBtn').addEventListener('click', () => {
+    if(!lastTripFile) return;
+    navigator.share({ files: [lastTripFile], title: lastTripFile.name }).catch(() => {});
+  });
+
   $('exportBtn').addEventListener('click', () => {
     try{
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const name = (state.tripName || '').trim();
+      const safeName = name.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'trip';
+      const d = new Date();
+      const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const fileName = `TripLedger_${safeName}_${date}.trip`;
+      const data = JSON.stringify(Object.assign({ app: 'Trip Ledger', fileVersion: 1, savedAt: d.toISOString() }, state), null, 2);
+      // octet-stream so the phone keeps the .trip name and doesn't add .json or .txt
+      const blob = new Blob([data], { type: 'application/octet-stream' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const safeName = (state.tripName || 'trip').trim().replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'trip';
       a.href = url;
-      a.download = `${safeName}-backup.tlx`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      showFormError('');
+      let file = null;
+      try { file = new File([data], fileName, { type: 'application/octet-stream' }); } catch(_) {}
+      showFileNote(`Saved to your phone's <i>Downloads</i> folder as<br><b>${escapeHtml(fileName)}</b><br>All trip files start with <i>TripLedger_</i>, so they sit together.`, file);
     }catch(e){
       console.error('Export error:', e);
-      showFormError('Could not export data on this device.');
+      showFileNote('Could not save the trip file on this device.');
     }
   });
 
@@ -1572,14 +1609,16 @@ document.querySelectorAll('.appVersion').forEach((el) => { el.textContent = APP_
         if(!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.expenses)){
           throw new Error('Not a valid trip backup file');
         }
+        delete parsed.app; delete parsed.fileVersion; delete parsed.savedAt;
         // Imported backups become a new trip, so the current trip is never overwritten
         saveState();
         const id = addTrip(parsed);
         switchTrip(id);
-        showFormError('');
+        $('fileNote').hidden = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }catch(err){
         console.error('Import error:', err);
-        showFormError('That file doesn\'t look like a valid trip backup.');
+        showFileNote('That file doesn\'t look like a Trip Ledger trip file. Look in <i>Downloads</i> for a file starting with <i>TripLedger_</i> and ending in <i>.trip</i>.');
       }
     };
     reader.readAsText(file);

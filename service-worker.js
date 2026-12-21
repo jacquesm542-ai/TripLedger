@@ -1,6 +1,6 @@
 // Bump VERSION for every release. Phones then download the new files in the
 // background and the app shows an "Update" banner; nothing changes until it is tapped.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE_NAME = 'trip-ledger-' + VERSION;
 const ASSETS = [
   './',
